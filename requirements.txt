@@ -1,0 +1,10 @@
+tensorflow
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+nltk
+joblib
+ipykernel
+jupyter

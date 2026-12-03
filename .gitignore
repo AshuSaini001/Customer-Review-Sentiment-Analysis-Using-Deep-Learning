@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Jupyter & Keras local caches
+.ipynb_checkpoints/
+.keras/
+
+# IDE & OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local reference mockup image
+WhatsApp Image*.jpeg

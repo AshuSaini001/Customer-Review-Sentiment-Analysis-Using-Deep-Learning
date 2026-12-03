@@ -1,0 +1,4 @@
+Model,Accuracy,Precision,Recall,F1-Score,Training Time (s)
+ANN,1.0,1.0,1.0,1.0,12.91
+CNN,1.0,1.0,1.0,1.0,21.17
+LSTM,1.0,1.0,1.0,1.0,43.73

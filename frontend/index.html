@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment Analytics Report</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="report-header">
+      <div>
+        <h1 class="report-title">Sentiment Analytics Report</h1>
+        <p class="report-subtitle">Deep Learning Customer Review Classifier (ANN • CNN • LSTM)</p>
+      </div>
+      <div class="header-controls">
+        <div class="mode-toggle" role="group" aria-label="Dashboard View Mode">
+          <button type="button" id="btnModeLive" class="mode-btn active">Live Session</button>
+          <button type="button" id="btnModeBaseline" class="mode-btn">Dataset Baseline</button>
+        </div>
+        <button type="button" id="btnClearSession" class="ghost-btn" title="Clear analyzed session reviews">
+          Reset Session
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Summary Banner Card (matches sample layout) -->
+    <section class="summary-banner" aria-label="Sentiment Summary">
+      <div class="total-card">
+        <span class="total-label" id="totalLabel">Total Analyzed<br />Reviews</span>
+        <span class="total-count" id="totalCount">0</span>
+      </div>
+
+      <div class="sentiment-metric-group">
+        <div class="sentiment-metric">
+          <div class="smiley-badge smiley-positive" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <circle cx="32" cy="32" r="30" fill="#68b674" />
+              <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+              <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+              <path d="M20 38 Q32 49 44 38" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="metric-info">
+            <div class="metric-pct" id="pctPositive">0.00%</div>
+            <div class="metric-name">Positive</div>
+            <button type="button" class="view-all-btn" data-sentiment="positive">View All</button>
+          </div>
+        </div>
+
+        <div class="sentiment-metric">
+          <div class="smiley-badge smiley-average" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <circle cx="32" cy="32" r="30" fill="#f1c744" />
+              <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+              <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+              <line x1="21" y1="41" x2="43" y2="41" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="metric-info">
+            <div class="metric-pct" id="pctAverage">0.00%</div>
+            <div class="metric-name">Average</div>
+            <button type="button" class="view-all-btn" data-sentiment="neutral">View All</button>
+          </div>
+        </div>
+
+        <div class="sentiment-metric">
+          <div class="smiley-badge smiley-negative" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <circle cx="32" cy="32" r="30" fill="#df4b5f" />
+              <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+              <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+              <path d="M20 44 Q32 34 44 44" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="metric-info">
+            <div class="metric-pct" id="pctNegative">0.00%</div>
+            <div class="metric-name">Negative</div>
+            <button type="button" class="view-all-btn" data-sentiment="negative">View All</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Review Analyzer Card -->
+    <section class="analyzer-card" aria-label="Review Sentiment Analyzer">
+      <div class="analyzer-header">
+        <div>
+          <h2 class="section-heading">Analyze Customer Review</h2>
+          <p class="section-sub">Type any customer review below to classify it as <strong>Positive</strong>, <strong>Average</strong>, or <strong>Negative</strong> using your trained Keras model.</p>
+        </div>
+        <div class="sample-chips">
+          <span class="chip-label">Try sample:</span>
+          <button type="button" class="sample-chip" data-text="This product is excellent and works perfectly. Highly recommended!">Positive</button>
+          <button type="button" class="sample-chip" data-text="It is an average product for the price. Decent but could be improved.">Average</button>
+          <button type="button" class="sample-chip" data-text="Very poor quality. I am disappointed and would never buy this again.">Negative</button>
+          <button type="button" class="sample-chip" data-text="Not good at all, the material feels cheap.">Negation</button>
+        </div>
+      </div>
+
+      <form id="analyzeForm" class="analyzer-form">
+        <div class="input-col">
+          <textarea
+            id="reviewInput"
+            rows="3"
+            placeholder="Type or paste a customer review here... (Ctrl + Enter to analyze)"
+            required
+          ></textarea>
+        </div>
+        <div class="action-col">
+          <label class="field-label" for="modelSelect">Model</label>
+          <select id="modelSelect" class="model-select">
+            <option value="ann" selected>ANN (TF-IDF • Fastest)</option>
+            <option value="cnn">CNN (1D ConvNet)</option>
+            <option value="lstm">LSTM (Sequence)</option>
+            <option value="all">Compare All 3 Models</option>
+          </select>
+          <button type="submit" id="analyzeBtn" class="primary-btn">Analyze Review</button>
+        </div>
+      </form>
+
+      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+      <!-- Live Prediction Output -->
+      <div id="predictionResult" class="prediction-result hidden" aria-live="polite">
+        <div class="result-main">
+          <div id="resultIcon" class="result-icon"></div>
+          <div class="result-summary">
+            <div class="result-eyebrow">
+              Predicted Rating • <span id="resultModelTag">ANN</span>
+            </div>
+            <div class="result-rating-row">
+              <span id="resultRating" class="result-rating">Positive</span>
+              <span id="resultConfidence" class="confidence-pill">99.93% confidence</span>
+            </div>
+            <div class="cleaned-preview">
+              Preprocessed tokens: <code id="resultCleaned">-</code>
+            </div>
+          </div>
+          <div class="prob-bars">
+            <div class="prob-row">
+              <span class="prob-label">Positive</span>
+              <div class="prob-track"><div id="barPositive" class="prob-fill fill-positive"></div></div>
+              <span id="valPositive" class="prob-num">0%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-label">Average</span>
+              <div class="prob-track"><div id="barAverage" class="prob-fill fill-average"></div></div>
+              <span id="valAverage" class="prob-num">0%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-label">Negative</span>
+              <div class="prob-track"><div id="barNegative" class="prob-fill fill-negative"></div></div>
+              <span id="valNegative" class="prob-num">0%</span>
+            </div>
+          </div>
+        </div>
+        <div id="compareGrid" class="compare-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- Middle 3 Sentiment Breakdown Cards (matches sample layout) -->
+    <section class="breakdown-grid" aria-label="Sentiment Breakdown Cards">
+      <!-- Positive Card -->
+      <article class="breakdown-card">
+        <div class="card-title-row">
+          <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="#68b674" />
+            <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+            <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+            <path d="M20 38 Q32 49 44 38" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <h3>Positive Sentiment</h3>
+        </div>
+        <table class="sentiment-table">
+          <thead>
+            <tr>
+              <th id="colHeadPositive">Analyzed Review</th>
+              <th>Confidence %</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPositive"></tbody>
+        </table>
+      </article>
+
+      <!-- Average Card -->
+      <article class="breakdown-card">
+        <div class="card-title-row">
+          <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="#f1c744" />
+            <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+            <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+            <line x1="21" y1="41" x2="43" y2="41" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <h3>Average Sentiment</h3>
+        </div>
+        <table class="sentiment-table">
+          <thead>
+            <tr>
+              <th id="colHeadAverage">Analyzed Review</th>
+              <th>Confidence %</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAverage"></tbody>
+        </table>
+      </article>
+
+      <!-- Negative Card -->
+      <article class="breakdown-card">
+        <div class="card-title-row">
+          <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="#df4b5f" />
+            <circle cx="22" cy="24" r="3.6" fill="#ffffff" />
+            <circle cx="42" cy="24" r="3.6" fill="#ffffff" />
+            <path d="M20 44 Q32 34 44 44" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <h3>Negative Sentiment</h3>
+        </div>
+        <table class="sentiment-table">
+          <thead>
+            <tr>
+              <th id="colHeadNegative">Analyzed Review</th>
+              <th>Confidence %</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyNegative"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- Bottom Trend Card (matches sample chart + right legend panel) -->
+    <section class="chart-card" aria-label="Sentiment Distribution Chart">
+      <div class="chart-area">
+        <svg id="trendChart" viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <aside class="chart-legend-panel">
+        <h3 class="legend-title">Live vs Baseline</h3>
+        <div class="legend-item">
+          <span class="legend-marker marker-purple"></span>
+          <span>Live Session</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-marker marker-green"></span>
+          <span>Dataset Baseline</span>
+        </div>
+        <div class="legend-meta" id="legendMeta">
+          45,647 training/eval reviews
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <!-- View All Modal -->
+  <div id="viewAllModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">Reviews</h3>
+        <button type="button" id="closeModalBtn" class="close-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
